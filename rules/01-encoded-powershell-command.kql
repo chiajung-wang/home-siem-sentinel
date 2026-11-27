@@ -1,0 +1,18 @@
+// LAB - Encoded PowerShell command
+// Severity: Medium
+// Tactics: Execution, DefenseEvasion
+// Techniques: T1059, T1027
+// Schedule: every 5m, look back 10m
+// Alert name: Encoded PowerShell on {{Computer}} by {{User}}
+// Entities: Host(HostName=Computer); Account(FullName=User); Process(CommandLine=CommandLine); Process(ProcessId=ProcessId)
+// Custom details: CommandLine, ParentImage
+//
+// Detects powershell.exe or pwsh.exe started with -EncodedCommand or a short form of it, such as
+// -enc or -e. Attackers encode commands to hide them from people and from simple text searches.
+// Source: Sysmon event 1 (process created).
+
+SysmonEvent
+| where EventID == 1
+| where Image endswith @"\powershell.exe" or Image endswith @"\pwsh.exe"
+| where CommandLine matches regex @"(?i)\s-(e|en|enc|enco|encod|encode|encoded|encodedc|encodedcommand)\s"
+| project TimeGenerated, Computer, User, ProcessId, ParentImage, Image, CommandLine

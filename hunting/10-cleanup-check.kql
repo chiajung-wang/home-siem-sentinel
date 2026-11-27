@@ -1,0 +1,11 @@
+// Cleanup check: confirm that the backdoor task and account were removed.
+// 4699 = task deleted, 4733 = member removed from a group, 4726 = account deleted.
+
+let Since = ago(1d);
+SecurityEvent
+| where TimeGenerated > Since
+| where EventID in (4699, 4733, 4726)
+| extend TaskName = extract(@'<Data Name="TaskName">(.*?)</Data>', 1, EventData)
+| where EventID != 4699 or TaskName !startswith @"\Microsoft\"
+| project TimeGenerated, Computer, EventID, Activity, TargetUserName, TargetSid, TaskName
+| order by TimeGenerated asc

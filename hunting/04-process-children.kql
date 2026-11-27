@@ -1,0 +1,12 @@
+// Process tree, part 2: list the children of one process.
+// Put the ProcessGuid of the suspect process from 03-process-tree.kql in Parent.
+// Run it again for each child to follow the chain down.
+// Needs the SysmonEvent parser.
+
+let Parent = "<ProcessGuid of the suspect process>";
+SysmonEvent
+| where EventID == 1
+| where TimeGenerated > ago(7d)
+| where ParentProcessGuid == Parent
+| project TimeGenerated, ProcessId, ProcessGuid, Image, CommandLine
+| order by TimeGenerated asc

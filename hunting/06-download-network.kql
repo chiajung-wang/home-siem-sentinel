@@ -1,0 +1,10 @@
+// Phase 2 evidence: DNS lookups (Sysmon 22) and network connections (Sysmon 3) made by PowerShell.
+// Needs the SysmonEvent parser.
+
+let Start = datetime(2026-11-27T06:46:31Z);
+let End = datetime(2026-11-27T06:49:14Z);
+SysmonEvent
+| where TimeGenerated between (Start .. End)
+| where EventID in (3, 22) and Image endswith @"\powershell.exe"
+| project TimeGenerated, EventID, QueryName, DestinationIp, DestinationPort
+| order by TimeGenerated asc

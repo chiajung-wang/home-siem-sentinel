@@ -1,0 +1,17 @@
+// LAB - User added to local Administrators
+// Severity: Medium
+// Tactics: Persistence, PrivilegeEscalation
+// Techniques: T1098
+// Schedule: every 5m, look back 10m
+// Alert name: {{MemberAdded}} added to Administrators on {{Computer}} by {{Actor}}
+// Entities: Host(HostName=Computer); Account(Name=Actor, NTDomain=ActorDomain); Account(Sid=MemberSid)
+// Custom details: Actor, MemberAdded
+//
+// Detects a member added to the built-in local Administrators group (SID S-1-5-32-544). Attackers
+// add an account that they control to keep administrator access. Source: Security event 4732.
+
+SecurityEvent
+| where EventID == 4732
+| where TargetSid == "S-1-5-32-544"
+| project TimeGenerated, Computer, Actor = SubjectUserName, ActorDomain = SubjectDomainName,
+          MemberAdded = iff(isempty(MemberName) or MemberName == "-", MemberSid, MemberName), MemberSid

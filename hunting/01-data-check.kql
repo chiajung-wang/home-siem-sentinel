@@ -1,0 +1,7 @@
+// Data check: confirm that each log source sends data.
+// Expect rows for SecurityEvent, and for Sysmon and PowerShell in the Event table.
+
+union SecurityEvent, Event
+| where TimeGenerated > ago(15m)
+| summarize count() by Type, Source, EventID
+| order by Type asc, count_ desc

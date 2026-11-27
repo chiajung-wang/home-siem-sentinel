@@ -1,0 +1,18 @@
+// Data volume: which log sources make the most data, and so cost the most.
+// Part 1 measures one time window by event type. Part 2 shows the billed total for 7 days.
+// Run each part on its own.
+
+// Part 1: volume in one window, by source and event ID
+let Start = datetime(2026-11-27T06:46:31Z);
+let End = datetime(2026-11-27T06:49:14Z);
+union withsource = Table SecurityEvent, Event
+| where TimeGenerated between (Start .. End)
+| summarize MB = round(sum(_BilledSize) / 1048576.0, 2), Rows = count() by Table, Source, EventID
+| order by MB desc
+
+// Part 2: billed volume for 7 days, by table
+// Usage
+// | where TimeGenerated > ago(7d)
+// | where IsBillable
+// | summarize GB = round(sum(Quantity) / 1024, 3) by DataType
+// | order by GB desc

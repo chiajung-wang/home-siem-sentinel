@@ -1,0 +1,19 @@
+// LAB - PowerShell download cradle
+// Severity: High
+// Tactics: Execution, CommandAndControl
+// Techniques: T1059, T1105
+// Schedule: every 5m, look back 10m
+// Alert name: PowerShell download cradle on {{Computer}} by {{User}}
+// Entities: Host(HostName=Computer); Account(FullName=User)
+// Custom details: ScriptBlock
+//
+// Detects a PowerShell script block that downloads code and runs it in memory, such as IEX
+// (New-Object Net.WebClient).DownloadString(...). No file touches the disk, so only script block
+// logging shows the code. Source: PowerShell event 4104.
+
+Event
+| where Source == "Microsoft-Windows-PowerShell" and EventID == 4104
+| where RenderedDescription has_any ("DownloadString", "DownloadFile", "Invoke-WebRequest", "Net.WebClient")
+  and RenderedDescription has_any ("IEX", "Invoke-Expression")
+| extend User = replace_string(UserName, "/", @"\")
+| project TimeGenerated, Computer, User, ScriptBlock = substring(RenderedDescription, 0, 1000)

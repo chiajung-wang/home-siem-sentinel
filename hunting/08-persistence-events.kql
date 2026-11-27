@@ -1,0 +1,11 @@
+// Phase 4 evidence: a new account (4720), a member added to a local group (4732),
+// and a scheduled task created (4698).
+
+let Start = datetime(2026-11-27T06:46:31Z);
+let End = datetime(2026-11-27T06:49:14Z);
+SecurityEvent
+| where TimeGenerated between (Start .. End)
+| where EventID in (4720, 4732, 4698)
+| extend TaskName = extract(@'<Data Name="TaskName">(.*?)</Data>', 1, EventData)
+| project TimeGenerated, EventID, Activity, TargetUserName, TargetSid, TaskName
+| order by TimeGenerated asc

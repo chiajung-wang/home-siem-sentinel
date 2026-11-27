@@ -1,0 +1,21 @@
+// LAB - Scheduled task created
+// Severity: Low
+// Tactics: Persistence, Execution, PrivilegeEscalation
+// Techniques: T1053
+// Schedule: every 5m, look back 10m
+// Alert name: Scheduled task {{TaskName}} created on {{Computer}}
+// Entities: Host(HostName=Computer); Account(Name=Actor, NTDomain=ActorDomain)
+// Custom details: TaskCommand, TaskName
+//
+// Detects a new scheduled task that is not in the \Microsoft\ folder. Attackers make tasks that
+// run their code at logon or on a timer. Windows makes its own tasks under \Microsoft\, so the
+// rule skips them. Source: Security event 4698.
+
+SecurityEvent
+| where EventID == 4698
+| extend TaskName    = extract(@'<Data Name="TaskName">(.*?)</Data>', 1, EventData)
+| extend TaskCommand = extract(@'&lt;Command&gt;(.*?)&lt;/Command&gt;', 1, EventData)
+| extend Actor       = extract(@'<Data Name="SubjectUserName">(.*?)</Data>', 1, EventData)
+| extend ActorDomain = extract(@'<Data Name="SubjectDomainName">(.*?)</Data>', 1, EventData)
+| where isnotempty(TaskName) and TaskName !startswith @"\Microsoft\"
+| project TimeGenerated, Computer, Actor, ActorDomain, TaskName, TaskCommand

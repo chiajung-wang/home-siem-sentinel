@@ -1,0 +1,18 @@
+// LAB - Memory dump file written
+// Severity: High
+// Tactics: CredentialAccess
+// Techniques: T1003
+// Schedule: every 5m, look back 10m
+// Alert name: Dump file written on {{Computer}} by {{Image}}
+// Entities: Host(HostName=Computer); Account(FullName=User); File(Name=TargetFilename)
+// Custom details: Image, TargetFilename
+//
+// Detects a .dmp file written by a process that is not Windows Error Reporting. A credential dump
+// always writes a file, whatever tool makes it. This backs up the LSASS rule when Sysmon event 10
+// is not logged. Source: Sysmon event 11.
+
+SysmonEvent
+| where EventID == 11
+| where TargetFilename endswith ".dmp"
+| where Image !endswith @"\WerFault.exe" and Image !endswith @"\WerFaultSecure.exe"
+| project TimeGenerated, Computer, User, Image, ProcessId, TargetFilename

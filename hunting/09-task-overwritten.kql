@@ -1,0 +1,11 @@
+// Scheduled tasks that were changed (4702), not created (4698).
+// An attacker can overwrite an existing task to run their code. The scheduled task rule
+// watches only 4698, so it misses this. This query found the gap.
+
+SecurityEvent
+| where TimeGenerated > ago(7d)
+| where EventID in (4698, 4702)
+| extend TaskName = extract(@'<Data Name="TaskName">(.*?)</Data>', 1, EventData)
+| where isnotempty(TaskName) and TaskName !startswith @"\Microsoft\"
+| project TimeGenerated, Computer, EventID, Activity, TaskName
+| order by TimeGenerated asc

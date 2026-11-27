@@ -1,0 +1,14 @@
+// Phase 3 evidence: the comsvcs MiniDump command (Sysmon 1), access to LSASS memory (Sysmon 10),
+// and the dump file (Sysmon 11).
+// The SwiftOnSecurity Sysmon configuration does not log event 10, so expect no event 10 rows.
+// Needs the SysmonEvent parser.
+
+let Start = datetime(2026-11-27T06:46:31Z);
+let End = datetime(2026-11-27T06:49:14Z);
+SysmonEvent
+| where TimeGenerated between (Start .. End)
+| where (EventID == 1 and CommandLine has "comsvcs" and CommandLine has "MiniDump")
+     or (EventID == 10 and TargetImage endswith @"\lsass.exe")
+     or (EventID == 11 and TargetFilename endswith ".dmp")
+| project TimeGenerated, EventID, Image, SourceImage, GrantedAccess, CommandLine, TargetFilename
+| order by TimeGenerated asc

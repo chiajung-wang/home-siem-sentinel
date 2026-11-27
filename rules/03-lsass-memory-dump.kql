@@ -1,0 +1,27 @@
+// LAB - LSASS memory dump
+// Severity: High
+// Tactics: CredentialAccess
+// Techniques: T1003
+// Schedule: every 5m, look back 10m
+// Alert name: LSASS dump attempt on {{Computer}} ({{Signal}})
+// Entities: Host(HostName=Computer); Account(FullName=User); Process(CommandLine=CommandLine); File(Name=Image)
+// Custom details: Signal, SourceImage
+//
+// Detects an attempt to read the memory of lsass.exe. Signal 1: a command line that uses
+// comsvcs.dll MiniDump. Signal 2: a process that opens lsass.exe with read-memory access rights.
+// LSASS memory holds password hashes and Kerberos tickets. Source: Sysmon events 1 and 10.
+
+let DumpByCommand =
+    SysmonEvent
+    | where EventID == 1
+    | where CommandLine has "comsvcs" and CommandLine has "MiniDump"
+    | where Image endswith @"\rundll32.exe"
+    | project TimeGenerated, Computer, User, Image, CommandLine, Signal = "comsvcs MiniDump";
+let LsassAccess =
+    SysmonEvent
+    | where EventID == 10
+    | where TargetImage endswith @"\lsass.exe"
+    | where GrantedAccess in ("0x1010", "0x1410", "0x1438", "0x143a", "0x1fffff")
+    | where SourceImage !endswith @"\MsMpEng.exe"
+    | project TimeGenerated, Computer, User = SourceUser, Image = SourceImage, CommandLine = "", Signal = strcat("LSASS access ", GrantedAccess);
+union DumpByCommand, LsassAccess

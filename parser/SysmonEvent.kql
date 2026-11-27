@@ -1,0 +1,61 @@
+// SysmonEvent: parse Sysmon events in the Event table into named columns.
+// Save as a workspace function named SysmonEvent (category: Parsers).
+// Name each column. Do not use bag_unpack: the rule wizard cannot see its columns.
+
+Event
+| where Source == "Microsoft-Windows-Sysmon"
+| extend Xml = parse_xml(EventData)
+| mv-apply D = Xml.DataItem.EventData.Data on (
+    summarize F = make_bag(bag_pack(tostring(D["@Name"]), tostring(D["#text"])))
+  )
+| extend
+    RuleName            = tostring(F.RuleName),
+    UtcTime             = todatetime(F.UtcTime),
+    // Process (events 1, 3, 5, 7, 11, 12, 13, 22)
+    ProcessGuid         = tostring(F.ProcessGuid),
+    ProcessId           = tostring(F.ProcessId),
+    Image               = tostring(F.Image),
+    CommandLine         = tostring(F.CommandLine),
+    CurrentDirectory    = tostring(F.CurrentDirectory),
+    User                = tostring(F.User),
+    IntegrityLevel      = tostring(F.IntegrityLevel),
+    Hashes              = tostring(F.Hashes),
+    OriginalFileName    = tostring(F.OriginalFileName),
+    ParentProcessGuid   = tostring(F.ParentProcessGuid),
+    ParentProcessId     = tostring(F.ParentProcessId),
+    ParentImage         = tostring(F.ParentImage),
+    ParentCommandLine   = tostring(F.ParentCommandLine),
+    ParentUser          = tostring(F.ParentUser),
+    // Network (event 3)
+    Protocol            = tostring(F.Protocol),
+    SourceIp            = tostring(F.SourceIp),
+    SourcePort          = tostring(F.SourcePort),
+    DestinationIp       = tostring(F.DestinationIp),
+    DestinationPort     = tostring(F.DestinationPort),
+    DestinationHostname = tostring(F.DestinationHostname),
+    // Image loaded (event 7)
+    ImageLoaded         = tostring(F.ImageLoaded),
+    Signed              = tostring(F.Signed),
+    Signature           = tostring(F.Signature),
+    // Process access and remote thread (events 8, 10)
+    SourceProcessGuid   = tostring(F.SourceProcessGuid),
+    SourceProcessId     = tostring(F.SourceProcessId),
+    SourceImage         = tostring(F.SourceImage),
+    SourceUser          = tostring(F.SourceUser),
+    TargetProcessGuid   = tostring(F.TargetProcessGuid),
+    TargetProcessId     = tostring(F.TargetProcessId),
+    TargetImage         = tostring(F.TargetImage),
+    TargetUser          = tostring(F.TargetUser),
+    GrantedAccess       = tostring(F.GrantedAccess),
+    CallTrace           = tostring(F.CallTrace),
+    // File (event 11)
+    TargetFilename      = tostring(F.TargetFilename),
+    // Registry (events 12, 13)
+    EventType           = tostring(F.EventType),
+    TargetObject        = tostring(F.TargetObject),
+    Details             = tostring(F.Details),
+    // DNS (event 22)
+    QueryName           = tostring(F.QueryName),
+    QueryStatus         = tostring(F.QueryStatus),
+    QueryResults        = tostring(F.QueryResults)
+| project-away Xml, F, EventData, ParameterXml, RenderedDescription

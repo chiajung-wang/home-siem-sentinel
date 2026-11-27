@@ -1,0 +1,14 @@
+// Process tree, part 1: list every process that started in the window, with its parent.
+// Link each row to its parent with ProcessGuid and ParentProcessGuid.
+// Change Start, End, and HostName to your attack window.
+// Needs the SysmonEvent parser.
+
+let Start = datetime(2026-11-27T06:46:31Z);
+let End = datetime(2026-11-27T06:49:14Z);
+let HostName = "vm-victim01";
+SysmonEvent
+| where EventID == 1
+| where TimeGenerated between (Start .. End)
+| where Computer == HostName
+| project TimeGenerated, ProcessId, ProcessGuid, ParentProcessGuid, ParentImage, Image, CommandLine, User
+| order by TimeGenerated asc

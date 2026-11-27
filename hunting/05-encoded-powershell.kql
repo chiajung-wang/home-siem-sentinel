@@ -1,0 +1,17 @@
+// Phase 1 evidence: encoded PowerShell commands, and the decoded script blocks.
+// Event 4104 shows the code after PowerShell decodes it.
+// Needs the SysmonEvent parser.
+
+let Start = datetime(2026-11-27T06:46:31Z);
+let End = datetime(2026-11-27T06:49:14Z);
+union
+  ( SysmonEvent
+    | where EventID == 1 and Image endswith @"\powershell.exe"
+    | where CommandLine matches regex @"(?i)\s-(e|en|enc|enco|encod|encode|encoded|encodedc|encodedcommand)\s"
+    | project TimeGenerated, Kind = "Command line", Text = CommandLine ),
+  ( Event
+    | where Source == "Microsoft-Windows-PowerShell" and EventID == 4104
+    | where RenderedDescription has_any ("ie{0}", "Hello, from PowerShell")
+    | project TimeGenerated, Kind = "Script block", Text = RenderedDescription )
+| where TimeGenerated between (Start .. End)
+| order by TimeGenerated asc

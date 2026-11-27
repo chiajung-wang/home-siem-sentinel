@@ -1,0 +1,18 @@
+// LAB - New local account created
+// Severity: Medium
+// Tactics: Persistence
+// Techniques: T1136
+// Schedule: every 5m, look back 10m
+// Alert name: Local account {{NewAccount}} created on {{Computer}} by {{Actor}}
+// Entities: Host(HostName=Computer); Account(Name=Actor, NTDomain=ActorDomain); Account(Sid=NewAccountSid)
+// Custom details: Actor, NewAccount
+//
+// Detects a new local user account. Attackers make a backdoor account first, before they give it
+// admin rights. Add approved service accounts to KnownAccounts. Source: Security event 4720.
+
+let KnownAccounts = dynamic([]);  // approved service accounts
+SecurityEvent
+| where EventID == 4720
+| where TargetUserName !endswith "$" and TargetUserName !in~ (KnownAccounts)
+| project TimeGenerated, Computer, Actor = SubjectUserName, ActorDomain = SubjectDomainName,
+          NewAccount = TargetUserName, NewAccountSid = TargetSid

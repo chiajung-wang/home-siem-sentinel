@@ -1,0 +1,24 @@
+// LAB - Logging agent stopped or removed
+// Severity: Medium
+// Tactics: DefenseEvasion
+// Techniques: T1562
+// Schedule: every 5m, look back 10m
+// Alert name: Logging agent tampering on {{Computer}} by {{User}}
+// Entities: Host(HostName=Computer); Account(FullName=User); Process(CommandLine=CommandLine)
+// Custom details: CommandLine
+//
+// Detects a command that stops, disables, or removes Sysmon or the Azure Monitor Agent. Without
+// these services, the host sends no logs, and the next actions of the attacker do not show in
+// Sentinel. Source: Sysmon event 1 and Security event 4688.
+
+let Targets = dynamic(["Sysmon64", "SysmonDrv", "Sysmon", "AzureMonitorAgent"]);
+let Actions = dynamic(["stop", "delete", "disabled", "Stop-Service", "Set-Service", "Remove-Service", " -u"]);
+union
+    (SysmonEvent
+     | where EventID == 1
+     | project TimeGenerated, Computer, User, Image, CommandLine),
+    (SecurityEvent
+     | where EventID == 4688
+     | project TimeGenerated, Computer, User = SubjectUserName, Image = NewProcessName, CommandLine)
+| where CommandLine has_any (Targets) and CommandLine has_any (Actions)
+| summarize TimeGenerated = min(TimeGenerated) by Computer, User, Image, CommandLine
